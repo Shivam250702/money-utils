@@ -1065,8 +1065,9 @@ export function calculateTax(
  *
  * @deprecated Do not use it to decide the tax or the CGST / SGST printed on a
  * tax document: it can change the tax charged by a paisa. Compute the line's
- * tax once (`calculateTax`) and take the CGST / SGST from the system that
- * issues the document.
+ * tax once (`calculateTax`), then split it with `splitBucket` / `splitByRate`
+ * (CGST = SGST, leftover paisa as GST rounding), or read the CGST / SGST that
+ * the issuing system stored.
  */
 export function calculateGST(
     baseAmount: number | string,
@@ -1674,8 +1675,9 @@ export function verifyInvoiceIntegrity(aggregation: InvoiceAggregation): {
  *
  * @deprecated Do not use it for the CGST / SGST printed on a tax document: the
  * two heads differ on every odd-paise tax and the side that gets the paisa is
- * not fixed. Read the CGST / SGST stored by the system that issued the document
- * instead of recomputing them.
+ * not fixed. Use `splitBucket` / `splitByRate` (CGST = SGST, leftover paisa as
+ * GST rounding), `legacyR1Split` to re-show a document issued under the old
+ * floor-to-CGST rule, or read the CGST / SGST stored by the issuing system.
  */
 export function splitTaxCGSTSGST(
     taxAmount: number | string,

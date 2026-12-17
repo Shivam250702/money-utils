@@ -39,3 +39,4 @@
 
 export * from './money.utils';
 export * from './constant/money';
+export * from './gst-split';

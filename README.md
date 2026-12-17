@@ -460,7 +460,39 @@ splitTaxCGSTSGST('100.01', 'INR'); // { cgst: '50.00', sgst: '50.01' }
 splitTaxCGSTSGST('100.03', 'INR'); // { cgst: '50.02', sgst: '50.01' }
 ```
 
-> **Deprecated for tax documents:** `calculateGST` and `splitTaxCGSTSGST` are kept for compatibility. `calculateGST` rounds each half on its own, so its total can differ from the line's tax by a paisa (`calculateGST('2000.20', 5)` → 50.00 + 50.00 = 100.00, where the tax is 100.01). `splitTaxCGSTSGST` gives CGST ≠ SGST on every odd-paise tax, and the side that gets the paisa depends on the amount. For an invoice, credit note or receipt, compute the line's tax once (`calculateTax`) and read the CGST / SGST that the issuing system stored.
+> **Deprecated for tax documents:** `calculateGST` and `splitTaxCGSTSGST` are kept for compatibility. `calculateGST` rounds each half on its own, so its total can differ from the line's tax by a paisa (`calculateGST('2000.20', 5)` → 50.00 + 50.00 = 100.00, where the tax is 100.01). `splitTaxCGSTSGST` gives CGST ≠ SGST on every odd-paise tax, and the side that gets the paisa depends on the amount. For an invoice, credit note or receipt, compute the line's tax once (`calculateTax`), then split it with `splitBucket` / `splitByRate` below, or read the CGST / SGST that the issuing system stored.
+
+### Equal CGST / SGST split (`splitBucket`, `splitByRate`)
+
+CGST always equals SGST; a tax with an odd number of paise leaves one paisa, which becomes a separate **GST rounding** amount (−₹0.01, ₹0.00 or +₹0.01 per line) instead of moving between CGST and SGST. The charged tax never changes. Integer paise in, integer paise out; invalid input throws `GstSplitInvariantError`.
+
+```typescript
+import { splitBucket, splitByRate, legacyR1Split, rupeesToPaise, paiseToRupees } from '@sifxt/money-utils';
+
+// One rate bucket: ₹2,000.20 at 5%, tax ₹100.01
+splitBucket({ ratePercent: 5, lines: [{ taxablePaise: 200020, chargedTaxPaise: 10001 }] });
+// { headPaise: 5001, roundOffPaise: -1, lines: [{ headPaise: 5001, roundOffPaise: -1 }] }
+// → CGST ₹50.01, SGST ₹50.01, GST rounding −₹0.01
+
+// Three nights in one bucket: the bucket is split once, its paise shared in line order
+splitBucket({ ratePercent: 5, lines: Array(3).fill({ taxablePaise: 200020, chargedTaxPaise: 10001 }) });
+// heads 50.01 / 50.01 / 50.00 (CGST ₹150.02 = SGST), one −₹0.01 overall
+
+// A whole document: lines grouped by rate, results in input order
+splitByRate([
+  { ratePercent: 5, taxablePaise: 200020, chargedTaxPaise: 10001 },
+  { ratePercent: 18, taxablePaise: 100000, chargedTaxPaise: 18000 },
+]);
+// [{ headPaise: 5001, roundOffPaise: -1 }, { headPaise: 9000, roundOffPaise: 0 }]
+
+// Re-show a document issued under the old rule (CGST = floor, SGST gets the odd paisa)
+legacyR1Split(10001); // { cgstPaise: 5000, sgstPaise: 5001 }
+
+rupeesToPaise(2.675); // 268 (half away from zero, float-safe)
+paiseToRupees(5001);  // 50.01
+```
+
+How the head is chosen: if the tax equals `round(taxable × rate)`, the head is `round(taxable × rate / 2)`; otherwise (an overridden or back-computed tax) it is `round(tax / 2)`. `PER_LINE` allocation splits every line on its own instead of once per bucket.
 
 ### Invoice Line Items
 
