@@ -456,6 +456,50 @@ splitTaxCGSTSGST('181', 'INR');
 // { cgst: '90.5', sgst: '90.5' }
 ```
 
+> `calculateGST` and `splitTaxCGSTSGST` are **deprecated** (behaviour unchanged). On an odd-paise tax,
+> `splitTaxCGSTSGST` sends the paisa to CGST or SGST depending on the digit before it, and `calculateGST`
+> can end up a paisa short of `calculateTax`. Use `splitGst` below.
+
+### GST Split (CGST / SGST / IGST, integer paise)
+
+One function divides a GST figure into heads. Amounts are **integer paise**, in and out, with no floats inside.
+
+- **CGST + SGST:** CGST always equals SGST. Each head is `roundHalfUp(|taxable| × rate / 2)`, or
+  `roundHalfUp(|tax| / 2)` when the tax was overridden or carved out of an inclusive price.
+- **GST rounding:** the leftover (−1, 0 or +1 paise) is returned as `roundOffPaise`. It is a separate,
+  non-tax "GST rounding" line, never added to a head.
+- **IGST:** the whole tax goes to IGST, with no rounding line.
+- **The invariant always holds:** `taxPaise === cgstPaise + sgstPaise + igstPaise + roundOffPaise`. The function throws
+  `GstSplitInvariantError` instead of returning a split that breaks it.
+
+```typescript
+import { splitGst, splitBucket, rupeesToPaise, paiseToRupees } from '@sifxt/money-utils';
+
+splitGst({ taxablePaise: 200_020, ratePercent: 5, taxMode: 'CGST_SGST' });
+// { taxPaise: 10001, cgstPaise: 5001, sgstPaise: 5001, igstPaise: 0, roundOffPaise: -1 }
+//   → CGST ₹50.01 · SGST ₹50.01 · GST rounding −₹0.01 · tax charged ₹100.01
+
+splitGst({ taxablePaise: 200_020, ratePercent: 5, taxMode: 'IGST' });
+// { taxPaise: 10001, cgstPaise: 0, sgstPaise: 0, igstPaise: 10001, roundOffPaise: 0 }
+
+// Tax already decided (override, or carved from an inclusive price): pass it in
+splitGst({ taxablePaise: 200_000, ratePercent: 5, taxMode: 'CGST_SGST', chargedTaxPaise: 10_001 });
+
+// A whole document's rate bucket: split once, then share the paise across lines (largest remainder)
+splitBucket({ ratePercent: 5, lines: [
+  { taxablePaise: 200_020, chargedTaxPaise: 10_001 },
+  { taxablePaise: 200_020, chargedTaxPaise: 10_001 },
+]});
+// { headPaise: 10001, roundOffPaise: 0, lines: [{ headPaise: 5001, roundOffPaise: -1 }, { headPaise: 5000, roundOffPaise: 1 }] }
+
+rupeesToPaise(2000.2); // 200020  (half away from zero, safe against float tails)
+```
+
+- **`taxMode` comes from the place of supply.** Lodging and on-premises F&B are always `CGST_SGST` in the property's
+  state (IGST Act s.12(3)), even for a guest from another state or abroad. Don't derive it by comparing states.
+- `legacyR1Split(taxPaise)` reproduces the older "floor to CGST, odd paisa to SGST" split, for re-rendering
+  documents issued under that rule.
+
 ### Invoice Line Items
 
 ```typescript

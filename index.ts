@@ -8,7 +8,7 @@
  * - BigInt-based precision arithmetic (zero floating-point errors)
  * - 50+ currency support with proper decimal places
  * - 9 rounding modes including Banker's rounding
- * - GST/Tax calculations with CGST/SGST split
+ * - GST/Tax calculations, and an integer-paise CGST/SGST/IGST split (`splitGst`, `splitBucket`)
  * - Invoice line item calculations with audit trails
  * - Rounding adjustment tracking for financial reconciliation
  *
@@ -39,3 +39,4 @@
 
 export * from './money.utils';
 export * from './constant/money';
+export * from './gst-split';

@@ -1056,6 +1056,11 @@ export function calculateTax(
 
 /**
  * Calculate GST (Goods and Services Tax) with CGST and SGST split
+ *
+ * @deprecated Rounds each half on its own (HALF_EVEN), so CGST + SGST can be a
+ * paisa short of the tax: ₹2,000.20 @ 5% gives 50.00 + 50.00 = 100.00 while
+ * {@link calculateTax} gives 100.01. Use `splitGst` (integer paise, equal heads,
+ * explicit GST rounding line, IGST-aware). Behaviour is unchanged in this release.
  */
 export function calculateGST(
     baseAmount: number | string,
@@ -1654,7 +1659,11 @@ export function verifyInvoiceIntegrity(aggregation: InvoiceAggregation): {
 
 /**
  * Split tax into CGST and SGST (Indian GST)
- * Handles odd tax amounts by giving extra paisa to CGST
+ *
+ * @deprecated The odd paisa does not always go to CGST: CGST is HALF_EVEN(tax / 2),
+ * so it depends on the digit before the half (100.01 → 50.00 / 50.01, but
+ * 100.03 → 50.02 / 50.01). Use `splitGst` (integer paise, CGST = SGST, the residue
+ * on a separate GST rounding line, IGST-aware). Behaviour is unchanged in this release.
  */
 export function splitTaxCGSTSGST(
     taxAmount: number | string,

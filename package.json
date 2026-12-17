@@ -1,6 +1,6 @@
 {
 	"name": "@sifxt/money-utils",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"description": "A comprehensive TypeScript money utilities library with currency-aware operations, precise decimal arithmetic, and financial calculation helpers",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
