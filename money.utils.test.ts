@@ -546,6 +546,27 @@ describe('Money Utilities', () => {
                 // sgst = 181 - 90.50 = 90.50
                 expect(Money.add(cgst, sgst)).toBe('181');
             });
+
+            // Pins the behaviour the deprecation note documents: on an odd
+            // number of paise the heads differ, and ROUND_HALF_EVEN decides
+            // which side gets the extra paisa.
+            test.each([
+                ['100.01', '50.00', '50.01'],
+                ['100.03', '50.02', '50.01'],
+            ])('odd paise %s -> CGST %s, SGST %s', (tax, cgst, sgst) => {
+                expect(Money.splitTaxCGSTSGST(tax, 'INR')).toEqual({ cgst, sgst });
+            });
+        });
+
+        describe('calculateGST rounding (documented in its deprecation note)', () => {
+            test('each half is rounded on its own, so the total can lose a paisa', () => {
+                const gst = Money.calculateGST('2000.20', 5, 'INR');
+
+                expect(gst.cgst).toBe('50.00');
+                expect(gst.sgst).toBe('50.00');
+                expect(gst.gstAmount).toBe('100');
+                expect(Money.calculateTax('2000.20', 5, 'INR').taxAmount).toBe('100.01');
+            });
         });
 
         describe('calculateRoundOff', () => {

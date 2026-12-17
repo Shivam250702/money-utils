@@ -454,7 +454,13 @@ splitTaxCGSTSGST('180', 'INR');
 // Handle odd amounts
 splitTaxCGSTSGST('181', 'INR');
 // { cgst: '90.5', sgst: '90.5' }
+
+// An odd number of paise cannot split evenly (default rounding is ROUND_HALF_EVEN)
+splitTaxCGSTSGST('100.01', 'INR'); // { cgst: '50.00', sgst: '50.01' }
+splitTaxCGSTSGST('100.03', 'INR'); // { cgst: '50.02', sgst: '50.01' }
 ```
+
+> **Deprecated for tax documents:** `calculateGST` and `splitTaxCGSTSGST` are kept for compatibility. `calculateGST` rounds each half on its own, so its total can differ from the line's tax by a paisa (`calculateGST('2000.20', 5)` → 50.00 + 50.00 = 100.00, where the tax is 100.01). `splitTaxCGSTSGST` gives CGST ≠ SGST on every odd-paise tax, and the side that gets the paisa depends on the amount. For an invoice, credit note or receipt, compute the line's tax once (`calculateTax`) and read the CGST / SGST that the issuing system stored.
 
 ### Invoice Line Items
 

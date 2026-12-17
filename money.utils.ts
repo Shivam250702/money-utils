@@ -1056,6 +1056,17 @@ export function calculateTax(
 
 /**
  * Calculate GST (Goods and Services Tax) with CGST and SGST split
+ *
+ * Each half is `baseAmount × gstRate / 2`, rounded on its own with the default
+ * rounding mode (ROUND_HALF_EVEN), and `gstAmount` is the sum of the halves. So
+ * `gstAmount` can differ by a paisa from `baseAmount × gstRate` rounded once:
+ * `calculateGST('2000.20', 5)` gives 50.00 + 50.00 = 100.00, where the tax on
+ * the line is 100.01.
+ *
+ * @deprecated Do not use it to decide the tax or the CGST / SGST printed on a
+ * tax document: it can change the tax charged by a paisa. Compute the line's
+ * tax once (`calculateTax`) and take the CGST / SGST from the system that
+ * issues the document.
  */
 export function calculateGST(
     baseAmount: number | string,
@@ -1654,7 +1665,17 @@ export function verifyInvoiceIntegrity(aggregation: InvoiceAggregation): {
 
 /**
  * Split tax into CGST and SGST (Indian GST)
- * Handles odd tax amounts by giving extra paisa to CGST
+ *
+ * CGST is half the tax rounded with the default rounding mode (ROUND_HALF_EVEN)
+ * and SGST is the remainder. An odd-paise tax therefore cannot split evenly, and
+ * which head gets the extra paisa depends on the amount: 100.01 → CGST 50.00,
+ * SGST 50.01, but 100.03 → CGST 50.02, SGST 50.01. (The earlier comment said
+ * the extra paisa always went to CGST; it does not.)
+ *
+ * @deprecated Do not use it for the CGST / SGST printed on a tax document: the
+ * two heads differ on every odd-paise tax and the side that gets the paisa is
+ * not fixed. Read the CGST / SGST stored by the system that issued the document
+ * instead of recomputing them.
  */
 export function splitTaxCGSTSGST(
     taxAmount: number | string,
